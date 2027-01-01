@@ -2,28 +2,110 @@
 
 > A workspace for shared ideas.
 
-A lightweight collaborative document editor built with React, Vite, Tailwind CSS, Tiptap, Express, and MongoDB (Mongoose).
+Draftloom is a lightweight collaborative document editor inspired by Google Docs, built for the Ajaia AI-Native Full Stack Developer assessment. It lets authenticated users create, format, autosave, import (`.txt` / `.md`), and share rich-text documents backed by MongoDB Atlas.
 
-## Structure
+- **Live URL:** https://draftloom-7jfi.onrender.com
+- **Repository:** https://github.com/AmannRawat/Draftloom
 
-- `client/` — React + Vite + Tailwind CSS frontend
-- `server/` — Express + Mongoose API server (also serves `client/dist/` when `NODE_ENV=production`)
+> **Render free-tier notice:** The hosted service spins down after inactivity. The first request after an idle period may take 30–60 seconds to wake up.
+
+---
+
+## Demo Accounts
+
+| User | Email | Password |
+| :--- | :--- | :--- |
+| Aman | `aman@demo.com` | `DemoUser123!` |
+| Mino | `mino@demo.com` | `DemoUser123!` |
+
+Use both accounts (for example, one in a normal window and one in an incognito window) to test sharing, editing, and access revocation.
+
+---
+
+## Problem Solved
+
+Small teams often need a straightforward place to draft formatted notes, bring in existing plain-text or Markdown files, and share editing access without the overhead of heavy document suites or complex permission systems. Draftloom focuses on the core workflow: reliable rich-text editing, serialized autosave, controlled sharing, and safe text/Markdown import.
+
+---
+
+## Implemented Features
+
+- **Authentication:** JWT-based sign-in (`POST /api/auth/login`, `GET /api/auth/me`) with `bcryptjs` password hashing and protected React routes.
+- **Document Management:** Create, list (`Owned by me` and `Shared with me`), rename, and owner-only delete with confirmation dialog.
+- **Rich-Text Editor (Tiptap v3):** Bold, Italic, Underline, Normal text, Heading levels 1–3, bulleted and numbered lists, undo/redo, clear formatting, placeholder text, and live word count. Reactive toolbar state is driven by `useEditorState`.
+- **Serialized Autosave:** Debounced (`800ms`) save queue covering both title and content, preventing overlapping requests, showing `Unsaved`, `Saving`, `Saved`, and `Error` states with manual save/retry, warning on tab close with unsaved changes, and flushing pending edits before navigating back to the dashboard.
+- **Document Sharing & Revocation:** Owners can view collaborators, grant access by registered email, and revoke access via **Remove access**. Atomic `$addToSet` / `$pull` updates prevent duplicates. Revoked users lose access on subsequent API calls and see a non-destructive access-revoked banner if the document is open.
+- **File Import (`.txt` / `.md`):** Drag-and-drop or file picker modal supporting `.txt` and `.md` files up to **100 KB**. Files are processed in memory via Multer, validated, converted to Tiptap JSON (`marked.lexer` for Markdown with raw HTML kept as plain text), and saved as new documents owned by the uploader.
+- **Hardening:** Baseline HTTP security headers, `trust proxy` for Render, login/import rate limiting (`20 req / 15 min` per IP), strict production CORS, fail-fast production env validation, and route-level code splitting for the editor.
+
+---
+
+## Technology Stack
+
+- **Frontend:** React 19, Vite 6, Tailwind CSS 4, React Router 7, Tiptap v3 (`@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extension-placeholder`), Lucide React
+- **Backend:** Node.js (`>=20.0.0`), Express 5, Mongoose 9, `bcryptjs`, `jsonwebtoken`, `multer`, `marked`, `cors`, `dotenv`
+- **Database:** MongoDB Atlas
+- **Testing:** Node.js built-in test runner (`node --test`)
+- **Deployment:** Single-service Node web service on Render (`render.yaml`)
+
+---
+
+## Prerequisites
+
+- Node.js `>=20.0.0` (verified on `v24.16.0`)
+- npm
+- A MongoDB Atlas cluster URI (or reachable MongoDB instance)
+
+---
 
 ## Local Setup
 
-1. Copy `.env.example` to `.env` and fill in your MongoDB Atlas `MONGO_URI` and a strong `JWT_SECRET`.
-2. Install dependencies:
+1. **Install dependencies:**
    ```bash
    npm run install:all
    ```
-3. Start backend (terminal 1):
+   *(Runs `npm install --prefix server && npm install --prefix client`.)*
+
+2. **Configure environment variables:**
+   Copy `.env.example` to `.env` in the repository root and set your values:
    ```bash
-   npm run dev:server
+   PORT=5000
+   NODE_ENV=development
+   MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<dbname>?retryWrites=true&w=majority
+   CLIENT_URL=http://localhost:5173
+   JWT_SECRET=replace-with-a-long-random-secret
+   JWT_EXPIRES_IN=7d
+   # Optional override for seeded demo users (defaults to DemoUser123!)
+   # DEMO_USER_PASSWORD=DemoUser123!
+   # Optional dev-only DNS override for Windows querySrv ECONNREFUSED issues
+   # DNS_SERVERS=8.8.8.8,8.8.4.4
    ```
-4. Start frontend (terminal 2):
+
+3. **Seed demo accounts (idempotent):**
    ```bash
+   npm run seed
+   ```
+   Creates `aman@demo.com` and `mino@demo.com` using `$setOnInsert`, so re-running never duplicates users or overwrites existing passwords/documents.
+
+4. **Start backend and frontend in separate terminals:**
+   ```bash
+   # Terminal 1 — Express API (port 5000, uses node --watch)
+   npm run dev:server
+
+   # Terminal 2 — Vite dev server (port 5173, proxies /api to :5000)
    npm run dev:client
    ```
+
+---
+
+## Automated Tests
+
+```bash
+npm test
+```
+Runs `node --test tests/*.test.js` inside `server/` (25 tests across 4 suites: Auth, Documents, Document Import, Document Sharing). Tests inject in-memory fake models and do not connect to MongoDB Atlas.
+
+---
 
 ## Production Build & Single-Service Run
 
@@ -37,36 +119,33 @@ npm run build
 $env:NODE_ENV="production"; npm start
 ```
 
-## Seed Demo Users
+### Render Deployment (`render.yaml`)
 
-After setting `MONGO_URI` and `JWT_SECRET` in `.env`, run the repeatable seed script:
+- **Root Directory:** `.`
+- **Node Version:** `22.14.0`
+- **Build Command:** `npm ci --prefix server --omit=dev && npm ci --prefix client --include=dev && npm run build`
+- **Start Command:** `npm start`
+- **Health Check Path:** `/api/health`
+- **Required Env Vars:** `NODE_ENV=production`, `NODE_VERSION=22.14.0`, `MONGO_URI`, `JWT_SECRET` *(plus optional `JWT_EXPIRES_IN`, defaulting to `7d` in `server/src/config/env.js`, `.env.example`, and `render.yaml`)*
 
-```bash
-npm run seed
-```
+`--include=dev` is required when installing `client/` on Render because `vite`, `@tailwindcss/vite`, and `@vitejs/plugin-react` are needed for the build even when `NODE_ENV=production`.
 
-Demo accounts:
-- **Aman** — `aman@demo.com`
-- **Mino** — `mino@demo.com`
-- **Password:** `DemoUser123!` (or set `DEMO_USER_PASSWORD` in `.env`)
+---
 
-## Tests
+## Supported Import Formats
 
-```bash
-npm test
-```
+- **Formats:** Plain text (`.txt`) and Markdown (`.md`)
+- **Maximum size:** `100 KB` (`100 * 1024` bytes)
+- **Processing:** Converted in memory only; original uploaded files are never stored on disk or in external object storage.
+- **Markdown support:** Headings (levels 1–3), paragraphs, bold, italic, strikethrough, inline code, bullet and ordered lists, blockquotes, code blocks, horizontal rules, and hard breaks. Embedded HTML and unsupported constructs are kept safely as plain text.
 
-## Runtime & Requirements
-
-- Node.js `>= 20.0.0` (verified on `v24.16.0`)
-- MongoDB Atlas (or reachable MongoDB instance)
+---
 
 ## Known Limitations
 
-- **No real-time collaborative editing:** Two users editing the exact same document simultaneously follow **last-write-wins** persistence via debounced autosave (`800ms`).
-- **Ephemeral import only:** `.txt` and `.md` files (max `100 KB`) are converted in memory into Tiptap JSON; original files are not stored on disk or external storage.
-
-## Health Check
-
-`GET /api/health` returns server status (`ok` when DB is connected, `degraded` otherwise), environment, database connection state, and timestamp.
-
+- **No real-time collaborative editing:** Simultaneous edits by two users follow **last-write-wins** persistence via debounced autosave (`800ms`).
+- **No self-service registration:** Demo accounts are seeded via `npm run seed`.
+- **Single access tier for collaborators:** Shared users can edit title and content; only owners can delete documents or manage sharing. There is no viewer-only role.
+- **Import scope:** `.txt` and `.md` only (max `100 KB`); no PDF/DOCX import or permanent file attachments.
+- **In-memory rate limiting:** Counters are stored per process and reset on server restart, which is suitable for a single Render instance.
+- **Crash recovery:** Sudden browser closure or power loss cannot guarantee recovery of unsent in-memory edits.
