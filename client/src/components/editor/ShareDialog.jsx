@@ -239,7 +239,7 @@ export default function ShareDialog({ open, documentId, documentTitle, onClose }
                       ) : (
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      Remove
+                      Remove access
                     </button>
                   </li>
                 ))

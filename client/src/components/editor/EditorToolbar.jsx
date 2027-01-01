@@ -1,3 +1,4 @@
+import { useEditorState } from '@tiptap/react';
 import {
   Bold,
   Heading1,
@@ -23,6 +24,10 @@ function ToolbarButton({
   return (
     <button
       type="button"
+      onMouseDown={(event) => {
+        // Keep focus and storedMarks intact inside ProseMirror on toolbar click
+        event.preventDefault();
+      }}
       onClick={onClick}
       disabled={disabled}
       title={label}
@@ -43,7 +48,44 @@ function Divider() {
   return <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />;
 }
 
+const DEFAULT_TOOLBAR_STATE = {
+  canUndo: false,
+  canRedo: false,
+  isParagraph: false,
+  isH1: false,
+  isH2: false,
+  isH3: false,
+  isBold: false,
+  isItalic: false,
+  isUnderline: false,
+  isBulletList: false,
+  isOrderedList: false,
+};
+
 export default function EditorToolbar({ editor, disabled = false }) {
+  // Tiptap v3 does not re-render React on transactions by default;
+  // useEditorState keeps toolbar active states synced with storedMarks & selection.
+  const state =
+    useEditorState({
+      editor,
+      selector: ({ editor: current }) => {
+        if (!current) return DEFAULT_TOOLBAR_STATE;
+        return {
+          canUndo: current.can().undo(),
+          canRedo: current.can().redo(),
+          isParagraph: current.isActive('paragraph'),
+          isH1: current.isActive('heading', { level: 1 }),
+          isH2: current.isActive('heading', { level: 2 }),
+          isH3: current.isActive('heading', { level: 3 }),
+          isBold: current.isActive('bold'),
+          isItalic: current.isActive('italic'),
+          isUnderline: current.isActive('underline'),
+          isBulletList: current.isActive('bulletList'),
+          isOrderedList: current.isActive('orderedList'),
+        };
+      },
+    }) || DEFAULT_TOOLBAR_STATE;
+
   if (!editor) return null;
 
   return (
@@ -54,14 +96,14 @@ export default function EditorToolbar({ editor, disabled = false }) {
     >
       <ToolbarButton
         label="Undo"
-        disabled={disabled || !editor.can().chain().focus().undo().run()}
+        disabled={disabled || !state.canUndo}
         onClick={() => editor.chain().focus().undo().run()}
       >
         <Undo2 className="h-4 w-4" aria-hidden="true" />
       </ToolbarButton>
       <ToolbarButton
         label="Redo"
-        disabled={disabled || !editor.can().chain().focus().redo().run()}
+        disabled={disabled || !state.canRedo}
         onClick={() => editor.chain().focus().redo().run()}
       >
         <Redo2 className="h-4 w-4" aria-hidden="true" />
@@ -71,7 +113,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
 
       <ToolbarButton
         label="Normal text"
-        active={editor.isActive('paragraph')}
+        active={state.isParagraph}
         disabled={disabled}
         onClick={() => editor.chain().focus().setParagraph().run()}
       >
@@ -79,7 +121,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
       </ToolbarButton>
       <ToolbarButton
         label="Heading 1"
-        active={editor.isActive('heading', { level: 1 })}
+        active={state.isH1}
         disabled={disabled}
         onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
       >
@@ -87,7 +129,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
       </ToolbarButton>
       <ToolbarButton
         label="Heading 2"
-        active={editor.isActive('heading', { level: 2 })}
+        active={state.isH2}
         disabled={disabled}
         onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
       >
@@ -95,7 +137,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
       </ToolbarButton>
       <ToolbarButton
         label="Heading 3"
-        active={editor.isActive('heading', { level: 3 })}
+        active={state.isH3}
         disabled={disabled}
         onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
       >
@@ -106,7 +148,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
 
       <ToolbarButton
         label="Bold"
-        active={editor.isActive('bold')}
+        active={state.isBold}
         disabled={disabled}
         onClick={() => editor.chain().focus().toggleBold().run()}
       >
@@ -114,7 +156,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
       </ToolbarButton>
       <ToolbarButton
         label="Italic"
-        active={editor.isActive('italic')}
+        active={state.isItalic}
         disabled={disabled}
         onClick={() => editor.chain().focus().toggleItalic().run()}
       >
@@ -122,7 +164,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
       </ToolbarButton>
       <ToolbarButton
         label="Underline"
-        active={editor.isActive('underline')}
+        active={state.isUnderline}
         disabled={disabled}
         onClick={() => editor.chain().focus().toggleUnderline().run()}
       >
@@ -133,7 +175,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
 
       <ToolbarButton
         label="Bullet list"
-        active={editor.isActive('bulletList')}
+        active={state.isBulletList}
         disabled={disabled}
         onClick={() => editor.chain().focus().toggleBulletList().run()}
       >
@@ -141,7 +183,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
       </ToolbarButton>
       <ToolbarButton
         label="Numbered list"
-        active={editor.isActive('orderedList')}
+        active={state.isOrderedList}
         disabled={disabled}
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
       >
@@ -160,4 +202,3 @@ export default function EditorToolbar({ editor, disabled = false }) {
     </div>
   );
 }
-
