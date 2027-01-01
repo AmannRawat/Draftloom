@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: draftloom
+    runtime: node
+    plan: free
+    rootDir: .
+    buildCommand: npm ci --prefix server --omit=dev && npm ci --prefix client --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+

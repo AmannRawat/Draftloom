@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #204d3b;
+  --color-brand-hover: #183c2e;
+  --color-brand-soft: #e9f0ec;
+  --color-canvas: #f5f3ed;
+  --color-clay: #c77b52;
+  --color-clay-soft: #f8eee8;
+  --color-ink: #242b27;
+  --color-muted: #6b746d;
+  --color-line: #e0e1da;
+  --color-paper: #ffffff;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+.draftloom-editor {
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1.75;
+  min-height: 45vh;
+}
+
+.draftloom-editor > * + * {
+  margin-top: 0.75rem;
+}
+
+.draftloom-editor h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  margin-top: 1.5rem;
+}
+
+.draftloom-editor h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+  margin-top: 1.35rem;
+}
+
+.draftloom-editor h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+  margin-top: 1.15rem;
+}
+
+.draftloom-editor ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+}
+
+.draftloom-editor ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+}
+
+.draftloom-editor li + li {
+  margin-top: 0.25rem;
+}
+
+.draftloom-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #8f968f;
+  pointer-events: none;
+  height: 0;
+}
