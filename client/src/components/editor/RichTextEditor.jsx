@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
+import { TextStyle, Color } from '@tiptap/extension-text-style';
+import Highlight from '@tiptap/extension-highlight';
+import TextAlign from '@tiptap/extension-text-align';
 import EditorToolbar from './EditorToolbar.jsx';
 
 function countWords(text = '') {
@@ -19,7 +22,7 @@ export default function RichTextEditor({
 }) {
   const [wordCount, setWordCount] = useState(0);
 
-  // Tiptap v3 StarterKit already includes Underline, History (undo/redo),
+  // Tiptap v3 StarterKit already includes Underline, Strike, History (undo/redo),
   // Headings, Bold, Italic, BulletList, OrderedList, etc.
   const editor = useEditor({
     extensions: [
@@ -27,6 +30,15 @@ export default function RichTextEditor({
         heading: {
           levels: [1, 2, 3],
         },
+      }),
+      TextStyle,
+      Color,
+      Highlight.configure({
+        multicolor: true,
+      }),
+      TextAlign.configure({
+        types: ['heading', 'paragraph'],
+        alignments: ['left', 'center', 'right'],
       }),
       Placeholder.configure({
         placeholder: 'Start writing your document...',

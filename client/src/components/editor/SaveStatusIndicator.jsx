@@ -55,14 +55,14 @@ export default function SaveStatusIndicator({
         </span>
       )}
 
-      {!accessRevoked && (status === 'unsaved' || status === 'error') && (
+      {!accessRevoked && status === 'error' && (
         <button
           type="button"
           onClick={onSaveNow}
           className="inline-flex items-center gap-1 rounded-md border border-line bg-paper px-2.5 py-1 font-medium text-ink transition hover:bg-canvas"
         >
           <RefreshCw className="h-3 w-3" aria-hidden="true" />
-          {status === 'error' ? 'Retry' : 'Save'}
+          Retry
         </button>
       )}
     </div>

@@ -29,7 +29,7 @@ Requirements -> Architecture -> Implementation -> Verification -> Review -> Next
 7. **Phase 6 — File Import:** Added Multer memory-storage import (`POST /api/documents/import`, `.txt`/`.md`, `100 KB`), safe `marked.lexer` conversion, and drag-and-drop import dialog.
 8. **Phase 7 — Engineering Audit:** Upgraded Mongoose to resolve critical advisories, tightened production CORS, added fail-fast env validation, rate limiting, security headers, and route-level code splitting.
 9. **Phase 8 — Deployment Prep:** Configured `render.yaml`, `trust proxy`, `0.0.0.0` binding, reproducible `npm ci` build flags, and Git hygiene checks.
-10. **Visual Polish & Live QA Fixes:** Rebranded from `DocSpace` to `Draftloom` with warm editorial CSS tokens and SVG favicon; fixed Tiptap v3 toolbar toggle reactivity and clarified **Remove access** wording after live testing on Render.
+10. **Visual Polish, Live QA Fixes & Editor Refinements:** Rebranded from `DocSpace` to `Draftloom` with warm editorial CSS tokens and SVG favicon; fixed Tiptap v3 toolbar toggle reactivity and **Remove access** wording after live testing on Render; added frontend-only Markdown & print-to-PDF export, a manual **Save** button reusing the serialized autosave queue, and strikethrough, text color, highlight, and left/center/right alignment with backend attribute allowlists.
 
 ---
 
@@ -53,7 +53,7 @@ Requirements -> Architecture -> Implementation -> Verification -> Review -> Next
 ## Verification
 
 ### Automated Checks
-- **Unit & API tests (`npm test`):** `28 passed, 0 failed` across 5 suites (`auth.test.js`: 6, `documents.test.js`: 8, `import.test.js`: 6, `sharing.test.js`: 5, `export.test.js`: 3) using Node's built-in test runner and in-memory fake models (no real Atlas credentials used in tests). These tests do **not** automatically verify frontend UI rendering, print preview layout, or toolbar toggle behavior.
+- **Unit & API tests (`npm test`):** `29 passed, 0 failed` across 5 suites (`auth.test.js`: 6, `documents.test.js`: 9, `import.test.js`: 6, `sharing.test.js`: 5, `export.test.js`: 3) using Node's built-in test runner and in-memory fake models (no real Atlas credentials used in tests). Includes backend validation for allowlisted text color, highlight, strikethrough, and alignment attributes. These automated tests do **not** verify frontend UI rendering, print preview layout, or interactive toolbar behavior, which are verified manually in the browser.
 - **Production build (`npm run build`):** Verified clean Vite build with route-level code splitting (`index` chunk `~291 kB`, lazy `DocumentEditorPage` chunk `~441 kB`).
 - **Dependency audits (`npm audit`):** Reported **0 vulnerabilities** in both `server/` and `client/` at the time of the audit (after upgrading to `mongoose@9.14.2`).
 - **Production startup check:** Confirmed `server/src/index.js` exits with code `1` when `NODE_ENV=production` and `MONGO_URI` / `JWT_SECRET` are missing.

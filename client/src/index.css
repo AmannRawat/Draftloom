@@ -141,6 +141,8 @@ body {
     line-height: 1.65 !important;
     min-height: 0 !important;
     overflow-wrap: break-word;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .draftloom-editor h1,

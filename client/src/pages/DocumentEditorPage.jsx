@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Share2, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Loader2, Save, Share2, Users } from 'lucide-react';
 import AppHeader from '../components/AppHeader.jsx';
 import ExportMenu from '../components/editor/ExportMenu.jsx';
 import RichTextEditor from '../components/editor/RichTextEditor.jsx';
@@ -126,6 +126,26 @@ export default function DocumentEditorPage() {
                 accessRevoked={autosave.accessRevoked}
                 onSaveNow={autosave.saveNow}
               />
+
+              {doc.canEdit && (
+                <button
+                  type="button"
+                  disabled={
+                    autosave.accessRevoked ||
+                    autosave.status === 'saving' ||
+                    !autosave.hasUnsavedChanges
+                  }
+                  onClick={autosave.saveNow}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition hover:border-brand/40 hover:bg-brand-soft/40 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {autosave.status === 'saving' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {autosave.status === 'saving' ? 'Saving...' : 'Save'}
+                </button>
+              )}
 
               <ExportMenu
                 disabled={autosave.accessRevoked}

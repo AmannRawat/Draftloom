@@ -51,13 +51,13 @@
 
 - JWT + `bcryptjs` authentication with protected routes and idempotent demo seeding
 - Document CRUD (`Owned by me` and `Shared with me` dashboard views)
-- Tiptap v3 rich-text editor with reactive toolbar (`useEditorState`), word count, and placeholder
-- Serialized debounced autosave (`800ms`) with failure recovery and access-revocation handling
+- Tiptap v3 rich-text editor with reactive toolbar (`useEditorState`), strikethrough, allowlisted text color & highlight palettes, left/center/right alignment, word count, and placeholder
+- Serialized debounced autosave (`800ms`) and manual **Save** button reusing the same queue, with failure recovery and access-revocation handling
 - Owner-only sharing and revocation using atomic MongoDB updates (`$addToSet` / `$pull`)
 - Safe in-memory `.txt` and `.md` import (`<= 100 KB`) converted to validated Tiptap JSON
-- Frontend-only **Export** menu: Markdown (`.md`) download from latest live editor state and browser-native print-to-PDF (`@media print`, A4 layout)
+- Frontend-only **Export** menu: Markdown (`.md`) download from latest live editor state and browser-native print-to-PDF (`@media print`, A4 layout, color-adjust enabled for highlights/text color)
 - Security headers, rate limiting on login/import, strict production CORS, fail-fast env checks, and route-level code splitting
-- 28 automated tests passing (25 backend/API + 3 Markdown export serializer tests); `npm audit` reported 0 vulnerabilities in both packages at audit time
+- 29 automated tests passing (26 backend/API + 3 Markdown export serializer tests); `npm audit` reported 0 vulnerabilities in both packages at audit time
 
 ---
 
@@ -67,7 +67,8 @@
 - No self-service user registration, password reset, or email invitations.
 - Single collaborator permission level (shared users can edit title and content; only owners can delete or manage sharing).
 - File import supports `.txt` and `.md` up to `100 KB` only; original files are not permanently stored.
-- Automated tests cover backend/API logic with in-memory models; frontend UI and toolbar toggle behavior are verified manually.
+- Markdown export serializes underline as inline `<u>...</u>` HTML (which re-imports as plain text) and omits text color, highlight, and text alignment (no standard Markdown syntax).
+- Automated tests cover backend/API and Markdown serializer logic; frontend UI rendering, print preview layout, and toolbar toggle behavior are verified manually in the browser.
 - Unsaved editor changes are retained in memory while the tab is open, but may be lost if the browser crashes or closes before saving completes.
 
 ---

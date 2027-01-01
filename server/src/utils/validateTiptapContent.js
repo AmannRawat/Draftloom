@@ -22,7 +22,28 @@ const ALLOWED_MARK_TYPES = new Set([
   'underline',
   'strike',
   'code',
+  'textStyle',
+  'highlight',
 ]);
+
+const ALLOWED_TEXT_COLORS = new Set([
+  '#242b27',
+  '#204d3b',
+  '#c77b52',
+  '#1d4ed8',
+  '#b91c1c',
+  '#6b746d',
+]);
+
+const ALLOWED_HIGHLIGHT_COLORS = new Set([
+  '#fef08a',
+  '#e9f0ec',
+  '#f8eee8',
+  '#bfdbfe',
+  '#fecdd3',
+]);
+
+const ALLOWED_TEXT_ALIGN = new Set(['left', 'center', 'right']);
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -40,6 +61,45 @@ function validateMarks(marks) {
     if (!ALLOWED_MARK_TYPES.has(mark.type)) {
       return { valid: false, reason: 'Document contains an unsupported formatting mark.' };
     }
+    if (mark.type === 'textStyle' && mark.attrs !== undefined) {
+      if (!isPlainObject(mark.attrs)) {
+        return { valid: false, reason: 'Invalid text style attributes.' };
+      }
+      if (mark.attrs.color !== undefined && mark.attrs.color !== null) {
+        if (
+          typeof mark.attrs.color !== 'string' ||
+          !ALLOWED_TEXT_COLORS.has(mark.attrs.color.trim().toLowerCase())
+        ) {
+          return { valid: false, reason: 'Unsupported text color value.' };
+        }
+      }
+    }
+    if (mark.type === 'highlight' && mark.attrs !== undefined) {
+      if (!isPlainObject(mark.attrs)) {
+        return { valid: false, reason: 'Invalid highlight attributes.' };
+      }
+      if (mark.attrs.color !== undefined && mark.attrs.color !== null) {
+        if (
+          typeof mark.attrs.color !== 'string' ||
+          !ALLOWED_HIGHLIGHT_COLORS.has(mark.attrs.color.trim().toLowerCase())
+        ) {
+          return { valid: false, reason: 'Unsupported highlight color value.' };
+        }
+      }
+    }
+  }
+  return { valid: true };
+}
+
+function validateBlockAlignment(node) {
+  if (node.attrs === undefined || node.attrs.textAlign === undefined || node.attrs.textAlign === null) {
+    return { valid: true };
+  }
+  if (
+    typeof node.attrs.textAlign !== 'string' ||
+    !ALLOWED_TEXT_ALIGN.has(node.attrs.textAlign)
+  ) {
+    return { valid: false, reason: 'Unsupported text alignment value.' };
   }
   return { valid: true };
 }
@@ -68,6 +128,14 @@ function validateNode(node, depth, state) {
     return { valid: true };
   }
 
+  if (node.type === 'paragraph' && node.attrs !== undefined) {
+    if (!isPlainObject(node.attrs)) {
+      return { valid: false, reason: 'Invalid paragraph attributes.' };
+    }
+    const alignCheck = validateBlockAlignment(node);
+    if (!alignCheck.valid) return alignCheck;
+  }
+
   if (node.type === 'heading' && node.attrs !== undefined) {
     if (!isPlainObject(node.attrs)) {
       return { valid: false, reason: 'Invalid heading attributes.' };
@@ -81,6 +149,8 @@ function validateNode(node, depth, state) {
     ) {
       return { valid: false, reason: 'Heading level must be 1, 2, or 3.' };
     }
+    const alignCheck = validateBlockAlignment(node);
+    if (!alignCheck.valid) return alignCheck;
   }
 
   if (node.marks !== undefined) {

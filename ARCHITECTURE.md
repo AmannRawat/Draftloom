@@ -113,12 +113,17 @@ Dashboard listings (`GET /api/documents`) omit `content` via `.select('-content'
 
 ### Tiptap JSON Representation & Toolbar Reactivity
 - Document content is stored as structured Tiptap JSON rather than raw HTML, avoiding arbitrary HTML storage and XSS risks.
-- `server/src/utils/validateTiptapContent.js` validates structure, `512 KB` max serialized size, max nesting depth (`25`), max node count (`20,000`), allowlisted node/mark types, and heading levels `1–3`.
-- `@tiptap/starter-kit` `3.35.4` already bundles `Underline`, so it is not registered separately.
-- `EditorToolbar.jsx` subscribes via `useEditorState` because Tiptap v3 does not re-render React on transactions by default, and uses `onMouseDown={(e) => e.preventDefault()}` so toolbar clicks keep ProseMirror focus and `storedMarks` intact.
+- `server/src/utils/validateTiptapContent.js` validates structure, `512 KB` max serialized size, max nesting depth (`25`), max node count (`20,000`), allowlisted node/mark types (`bold`, `italic`, `underline`, `strike`, `code`, `textStyle`, `highlight`), heading levels `1–3`, and strict attribute allowlists for:
+  - `textStyle.attrs.color` (predefined 6-color hex palette)
+  - `highlight.attrs.color` (predefined 5-color hex palette)
+  - `paragraph` / `heading` `attrs.textAlign` (`left`, `center`, `right`)
+  Arbitrary CSS values and non-allowlisted colors or alignments are rejected with `400`.
+- `@tiptap/starter-kit` `3.35.4` already bundles `Underline` and `Strike`; `@tiptap/extension-text-style` bundles both `TextStyle` and `Color`. None are registered twice.
+- `EditorToolbar.jsx` subscribes via `useEditorState` because Tiptap v3 does not re-render React on transactions by default, and uses `onMouseDown={(e) => e.preventDefault()}` so toolbar clicks (including color/highlight palettes and alignment controls) keep ProseMirror focus and `storedMarks` intact.
 
 ### Serialized Autosave & Failure Recovery (`useDocumentAutosave.js`)
 - Title and content edits share one debounced (`800ms`) save queue so they cannot race.
+- The visible **Save** button in the editor header calls `autosave.saveNow()` to flush the same serialized queue rather than maintaining a separate request pipeline. It disables when already saved, while saving, or when access has been revoked.
 - `hydrate(doc)` records the initial snapshot without firing an unnecessary save.
 - Pending refs are cleared right before dispatching `PATCH`, so edits typed while a request is in flight remain queued and trigger a follow-up save.
 - `activeDocIdRef` guards against stale responses after navigating to another document.
@@ -135,7 +140,7 @@ Dashboard listings (`GET /api/documents`) omit `content` via `.select('-content'
 
 ### Frontend-Only Document Export (Markdown & Print-to-PDF)
 - Both export formats run strictly in the browser with zero new dependencies, zero backend endpoints, and no changes to saved documents or permissions.
-- **Markdown (`.md`):** `client/src/utils/exportDocument.js` serializes the latest live Tiptap JSON (including edits awaiting autosave) via a ref exposed from `RichTextEditor`. Standard Markdown syntax is emitted for paragraphs, headings H1–H3, bold, italic, strikethrough, inline code, code blocks, lists, blockquotes, horizontal rules, and hard breaks. Underline uses inline `<u>...</u>` HTML (note: re-importing preserves it safely as plain text because the importer never parses raw HTML). Downloads use a temporary `Blob` + object URL revoked afterward.
+- **Markdown (`.md`):** `client/src/utils/exportDocument.js` serializes the latest live Tiptap JSON (including edits awaiting autosave) via a ref exposed from `RichTextEditor`. Standard Markdown syntax is emitted for paragraphs, headings H1–H3, bold, italic, strikethrough, inline code, code blocks, lists, blockquotes, horizontal rules, and hard breaks. Underline uses inline `<u>...</u>` HTML (note: re-importing preserves it safely as plain text because the importer never parses raw HTML). Text color, highlight color, and text alignment have no standard Markdown equivalent and are omitted from `.md` output. Downloads use a temporary `Blob` + object URL revoked afterward.
 - **PDF (`.pdf`):** Calls browser-native `window.print()` with dedicated A4 `@media print` styles in `client/src/index.css` that hide application chrome (`.no-print`), remove card borders/shadows, prevent clipping, and show the document title once. Temporarily sets `document.title` as the browser's suggested filename and restores it after printing.
 - Export is available to owners and authorized shared users, and disabled if `accessRevoked` is detected.
 

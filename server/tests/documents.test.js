@@ -459,5 +459,82 @@ describe('Documents API', () => {
     });
     assert.equal(oversized.status, 400);
   });
+
+  it('accepts allowlisted text color, highlight, strike, and alignment, and rejects unsafe values', async () => {
+    const validStyled = await fetch(`${baseUrl}/api/documents`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${amanToken}`,
+      },
+      body: JSON.stringify({
+        title: 'Styled Doc',
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { textAlign: 'center' },
+              content: [
+                {
+                  type: 'text',
+                  text: 'Forest',
+                  marks: [
+                    { type: 'textStyle', attrs: { color: '#204D3B' } },
+                    { type: 'highlight', attrs: { color: '#FEF08A' } },
+                    { type: 'strike' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    });
+    assert.equal(validStyled.status, 201);
+
+    const badColor = await fetch(`${baseUrl}/api/documents`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${amanToken}`,
+      },
+      body: JSON.stringify({
+        title: 'Bad Color',
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'text',
+                  text: 'Unsafe',
+                  marks: [{ type: 'textStyle', attrs: { color: 'url(javascript:alert(1))' } }],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    });
+    assert.equal(badColor.status, 400);
+
+    const badAlign = await fetch(`${baseUrl}/api/documents`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${amanToken}`,
+      },
+      body: JSON.stringify({
+        title: 'Bad Align',
+        content: {
+          type: 'doc',
+          content: [{ type: 'paragraph', attrs: { textAlign: 'justify' }, content: [] }],
+        },
+      }),
+    });
+    assert.equal(badAlign.status, 400);
+  });
 });
 
