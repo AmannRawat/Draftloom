@@ -55,8 +55,9 @@
 - Serialized debounced autosave (`800ms`) with failure recovery and access-revocation handling
 - Owner-only sharing and revocation using atomic MongoDB updates (`$addToSet` / `$pull`)
 - Safe in-memory `.txt` and `.md` import (`<= 100 KB`) converted to validated Tiptap JSON
+- Frontend-only **Export** menu: Markdown (`.md`) download from latest live editor state and browser-native print-to-PDF (`@media print`, A4 layout)
 - Security headers, rate limiting on login/import, strict production CORS, fail-fast env checks, and route-level code splitting
-- 25 automated backend/API tests passing; `npm audit` reported 0 vulnerabilities in both packages at audit time
+- 28 automated tests passing (25 backend/API + 3 Markdown export serializer tests); `npm audit` reported 0 vulnerabilities in both packages at audit time
 
 ---
 

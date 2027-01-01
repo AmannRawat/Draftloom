@@ -92,7 +92,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
     <div
       role="toolbar"
       aria-label="Formatting toolbar"
-      className="flex flex-wrap items-center gap-0.5 border-b border-line bg-paper px-3 py-2"
+      className="no-print flex flex-wrap items-center gap-0.5 border-b border-line bg-paper px-3 py-2"
     >
       <ToolbarButton
         label="Undo"

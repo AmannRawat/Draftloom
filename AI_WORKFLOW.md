@@ -53,7 +53,7 @@ Requirements -> Architecture -> Implementation -> Verification -> Review -> Next
 ## Verification
 
 ### Automated Checks
-- **Unit & API tests (`npm test`):** `25 passed, 0 failed` across 4 suites (`auth.test.js`: 6, `documents.test.js`: 8, `import.test.js`: 6, `sharing.test.js`: 5) using Node's built-in test runner and in-memory fake models (no real Atlas credentials used in tests). These backend/API tests do **not** automatically verify frontend UI rendering or toolbar toggle behavior.
+- **Unit & API tests (`npm test`):** `28 passed, 0 failed` across 5 suites (`auth.test.js`: 6, `documents.test.js`: 8, `import.test.js`: 6, `sharing.test.js`: 5, `export.test.js`: 3) using Node's built-in test runner and in-memory fake models (no real Atlas credentials used in tests). These tests do **not** automatically verify frontend UI rendering, print preview layout, or toolbar toggle behavior.
 - **Production build (`npm run build`):** Verified clean Vite build with route-level code splitting (`index` chunk `~291 kB`, lazy `DocumentEditorPage` chunk `~441 kB`).
 - **Dependency audits (`npm audit`):** Reported **0 vulnerabilities** in both `server/` and `client/` at the time of the audit (after upgrading to `mongoose@9.14.2`).
 - **Production startup check:** Confirmed `server/src/index.js` exits with code `1` when `NODE_ENV=production` and `MONGO_URI` / `JWT_SECRET` are missing.

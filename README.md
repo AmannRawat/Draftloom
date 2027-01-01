@@ -36,6 +36,7 @@ Small teams often need a straightforward place to draft formatted notes, bring i
 - **Serialized Autosave:** Debounced (`800ms`) save queue covering both title and content, preventing overlapping requests, showing `Unsaved`, `Saving`, `Saved`, and `Error` states with manual save/retry, warning on tab close with unsaved changes, and flushing pending edits before navigating back to the dashboard.
 - **Document Sharing & Revocation:** Owners can view collaborators, grant access by registered email, and revoke access via **Remove access**. Atomic `$addToSet` / `$pull` updates prevent duplicates. Revoked users lose access on subsequent API calls and see a non-destructive access-revoked banner if the document is open.
 - **File Import (`.txt` / `.md`):** Drag-and-drop or file picker modal supporting `.txt` and `.md` files up to **100 KB**. Files are processed in memory via Multer, validated, converted to Tiptap JSON (`marked.lexer` for Markdown with raw HTML kept as plain text), and saved as new documents owned by the uploader.
+- **Document Export (`.md` & PDF):** Frontend-only **Export** dropdown in the editor header. **Export as Markdown** downloads the latest live editor content (including unsaved edits) as a safely named `.md` file; **Export as PDF** opens the browser print dialog with dedicated A4 `@media print` styles so users can choose **Save as PDF**.
 - **Hardening:** Baseline HTTP security headers, `trust proxy` for Render, login/import rate limiting (`20 req / 15 min` per IP), strict production CORS, fail-fast production env validation, and route-level code splitting for the editor.
 
 ---
@@ -103,7 +104,7 @@ Small teams often need a straightforward place to draft formatted notes, bring i
 ```bash
 npm test
 ```
-Runs `node --test tests/*.test.js` inside `server/` (25 tests across 4 suites: Auth, Documents, Document Import, Document Sharing). Tests inject in-memory fake models and do not connect to MongoDB Atlas.
+Runs `node --test tests/*.test.js` inside `server/` (28 tests across 5 suites: Auth, Documents, Document Import, Document Sharing, and Markdown Export Serializer). Tests inject in-memory fake models and do not connect to MongoDB Atlas.
 
 ---
 
@@ -146,6 +147,6 @@ $env:NODE_ENV="production"; npm start
 - **No real-time collaborative editing:** Simultaneous edits by two users follow **last-write-wins** persistence via debounced autosave (`800ms`).
 - **No self-service registration:** Demo accounts are seeded via `npm run seed`.
 - **Single access tier for collaborators:** Shared users can edit title and content; only owners can delete documents or manage sharing. There is no viewer-only role.
-- **Import scope:** `.txt` and `.md` only (max `100 KB`); no PDF/DOCX import or permanent file attachments.
+- **Import/export limitations:** Import supports `.txt` and `.md` only (max `100 KB`); no PDF/DOCX import or permanent file attachments. Markdown export serializes underline as inline `<u>...</u>` HTML (which re-imports as plain text because the importer treats raw HTML strictly as text). PDF export uses browser-native print-to-PDF rather than automatic server-side file generation.
 - **In-memory rate limiting:** Counters are stored per process and reset on server restart, which is suitable for a single Render instance.
 - **Crash recovery:** Sudden browser closure or power loss cannot guarantee recovery of unsent in-memory edits.

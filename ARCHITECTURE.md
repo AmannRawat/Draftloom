@@ -133,6 +133,12 @@ Dashboard listings (`GET /api/documents`) omit `content` via `.select('-content'
    - **Markdown:** `marked.lexer` AST tokens mapped directly into Tiptap JSON; embedded raw HTML and unsupported tokens are emitted strictly as plain text.
 3. The converted JSON passes through the same `createDocument` service and `validateTiptapDocument` checks as normal documents.
 
+### Frontend-Only Document Export (Markdown & Print-to-PDF)
+- Both export formats run strictly in the browser with zero new dependencies, zero backend endpoints, and no changes to saved documents or permissions.
+- **Markdown (`.md`):** `client/src/utils/exportDocument.js` serializes the latest live Tiptap JSON (including edits awaiting autosave) via a ref exposed from `RichTextEditor`. Standard Markdown syntax is emitted for paragraphs, headings H1–H3, bold, italic, strikethrough, inline code, code blocks, lists, blockquotes, horizontal rules, and hard breaks. Underline uses inline `<u>...</u>` HTML (note: re-importing preserves it safely as plain text because the importer never parses raw HTML). Downloads use a temporary `Blob` + object URL revoked afterward.
+- **PDF (`.pdf`):** Calls browser-native `window.print()` with dedicated A4 `@media print` styles in `client/src/index.css` that hide application chrome (`.no-print`), remove card borders/shadows, prevent clipping, and show the document title once. Temporarily sets `document.title` as the browser's suggested filename and restores it after printing.
+- Export is available to owners and authorized shared users, and disabled if `accessRevoked` is detected.
+
 ### Route-Level Code Splitting
 - `client/src/App.jsx` lazy-loads `DocumentEditorPage` with `React.lazy` and `Suspense`, keeping the initial bundle (`dist/assets/index-*.js`) around `291 kB` (`92 kB` gzipped) while loading the editor/Tiptap chunk (`~441 kB`, `~140 kB` gzipped) only when opening a document.
 

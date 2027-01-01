@@ -1,12 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Share2, Users } from 'lucide-react';
 import AppHeader from '../components/AppHeader.jsx';
+import ExportMenu from '../components/editor/ExportMenu.jsx';
 import RichTextEditor from '../components/editor/RichTextEditor.jsx';
 import SaveStatusIndicator from '../components/editor/SaveStatusIndicator.jsx';
 import ShareDialog from '../components/editor/ShareDialog.jsx';
 import { useDocumentAutosave } from '../hooks/useDocumentAutosave.js';
 import { getDocument } from '../services/documentsApi.js';
+import {
+  downloadMarkdownFile,
+  exportDocumentAsPdf,
+} from '../utils/exportDocument.js';
 
 const MAX_TITLE_LENGTH = 150;
 
@@ -19,6 +24,7 @@ export default function DocumentEditorPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
+  const getContentRef = useRef(null);
 
   const handleSaved = useCallback((updated) => {
     setDoc((prev) =>
@@ -82,12 +88,25 @@ export default function DocumentEditorPage() {
     navigate('/');
   }
 
+  function handleExportMarkdown() {
+    if (!doc || autosave.accessRevoked) return;
+    const latestContent = getContentRef.current
+      ? getContentRef.current()
+      : doc.content;
+    downloadMarkdownFile(latestContent, title || doc.title);
+  }
+
+  function handleExportPdf() {
+    if (!doc || autosave.accessRevoked) return;
+    exportDocumentAsPdf(title || doc.title);
+  }
+
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-screen bg-canvas print-container">
       <AppHeader />
 
-      <main className="mx-auto max-w-4xl px-4 py-4 sm:px-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <main className="print-container mx-auto max-w-4xl px-4 py-4 sm:px-6">
+        <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={handleBackClick}
@@ -98,7 +117,7 @@ export default function DocumentEditorPage() {
           </button>
 
           {doc && (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <SaveStatusIndicator
                 status={autosave.status}
                 error={autosave.error}
@@ -106,6 +125,12 @@ export default function DocumentEditorPage() {
                 canEdit={Boolean(doc.canEdit)}
                 accessRevoked={autosave.accessRevoked}
                 onSaveNow={autosave.saveNow}
+              />
+
+              <ExportMenu
+                disabled={autosave.accessRevoked}
+                onExportPdf={handleExportPdf}
+                onExportMarkdown={handleExportMarkdown}
               />
 
               {doc.isOwner ? (
@@ -130,7 +155,7 @@ export default function DocumentEditorPage() {
         {autosave.accessRevoked && (
           <div
             role="alert"
-            className="mb-3 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="no-print mb-3 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div>
@@ -168,8 +193,8 @@ export default function DocumentEditorPage() {
         )}
 
         {!loading && !error && doc && (
-          <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-sm">
-            <div className="border-b border-line/70 px-6 py-3 sm:px-10">
+          <div className="print-document overflow-hidden rounded-xl border border-line bg-paper shadow-sm">
+            <div className="print-title-row border-b border-line/70 px-6 py-3 sm:px-10">
               <label htmlFor="document-title" className="sr-only">
                 Document title
               </label>
@@ -190,9 +215,12 @@ export default function DocumentEditorPage() {
                   }
                 }}
                 onKeyDown={handleTitleKeyDown}
-                className="w-full border-none bg-transparent text-xl font-semibold tracking-tight text-ink outline-none placeholder:text-muted/60 sm:text-2xl"
+                className="print-title-input w-full border-none bg-transparent text-xl font-semibold tracking-tight text-ink outline-none placeholder:text-muted/60 sm:text-2xl"
                 placeholder="Untitled Document"
               />
+              <h1 className="print-title-text hidden">
+                {title || 'Untitled Document'}
+              </h1>
             </div>
 
             <RichTextEditor
@@ -200,6 +228,7 @@ export default function DocumentEditorPage() {
               content={doc.content}
               editable={Boolean(doc.canEdit)}
               onContentChange={autosave.scheduleContentChange}
+              getContentRef={getContentRef}
             />
           </div>
         )}

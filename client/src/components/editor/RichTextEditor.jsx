@@ -15,6 +15,7 @@ export default function RichTextEditor({
   editable = true,
   onContentChange,
   onWordCountChange,
+  getContentRef,
 }) {
   const [wordCount, setWordCount] = useState(0);
 
@@ -58,15 +59,23 @@ export default function RichTextEditor({
     }
   }, [editor, editable]);
 
+  useEffect(() => {
+    if (!getContentRef) return;
+    getContentRef.current = () => (editor ? editor.getJSON() : content);
+    return () => {
+      getContentRef.current = null;
+    };
+  }, [editor, content, getContentRef]);
+
   return (
     <div className="flex flex-col">
       <EditorToolbar editor={editor} disabled={!editable} />
 
-      <div className="min-h-[58vh] px-6 py-6 sm:px-10 sm:py-8">
+      <div className="print-editor-body min-h-[58vh] px-6 py-6 sm:px-10 sm:py-8">
         <EditorContent editor={editor} />
       </div>
 
-      <div className="flex items-center justify-end border-t border-line/70 bg-canvas/50 px-4 py-1.5 text-xs text-muted">
+      <div className="no-print flex items-center justify-end border-t border-line/70 bg-canvas/50 px-4 py-1.5 text-xs text-muted">
         <span>
           {wordCount} {wordCount === 1 ? 'word' : 'words'}
         </span>
